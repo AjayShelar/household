@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simple Electricity Consumption Calculator</title>
+  <style>
+    :root {
+      --bg: #f5f4ef;
+      --card: #ffffff;
+      --text: #151515;
+      --muted: #666666;
+      --border: #e4e1d8;
+      --accent: #111111;
+      --soft: #efede6;
+      --danger: #b42318;
+      --green: #eef7ee;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .app {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 18px 14px 32px;
+    }
+
+    .hero {
+      background: var(--accent);
+      color: #fff;
+      border-radius: 24px;
+      padding: 22px;
+      margin-bottom: 14px;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: 25px;
+      line-height: 1.1;
+      letter-spacing: -0.7px;
+    }
+
+    .hero p {
+      margin: 10px 0 0;
+      color: #dedede;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .summary-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.04);
+    }
+
+    .summary-card.full {
+      grid-column: 1 / -1;
+    }
+
+    .summary-label {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .summary-value {
+      font-size: 24px;
+      font-weight: 850;
+      letter-spacing: -0.5px;
+    }
+
+    .summary-note {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .settings,
+    .table-card,
+    .bill-breakdown,
+    .assumptions {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .settings-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input, select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 15px;
+      outline: none;
+      background: #fff;
+      color: var(--text);
+    }
+
+    input:focus,
+    select:focus {
+      border-color: #111;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 18px 2px 10px;
+    }
+
+    .section-title h2 {
+      margin: 0;
+      font-size: 17px;
+      letter-spacing: -0.2px;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 999px;
+      padding: 11px 14px;
+      font-weight: 800;
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .btn.secondary {
+      background: var(--soft);
+      color: var(--text);
+    }
+
+    .search-wrap {
+      margin-bottom: 12px;
+    }
+
+    .appliance-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    .appliance-table th {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 750;
+      text-align: left;
+      padding: 10px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .appliance-table td {
+      padding: 12px 6px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    .appliance-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .check-cell {
+      width: 34px;
+    }
+
+    .qty-cell {
+      width: 72px;
+    }
+
+    .hours-cell {
+      width: 82px;
+    }
+
+    .units-cell {
+      width: 78px;
+      text-align: right;
+      font-weight: 800;
+    }
+
+    .appliance-name {
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .appliance-meta {
+      color: var(--muted);
+      font-size: 11px;
+      margin-top: 3px;
+      line-height: 1.35;
+    }
+
+    input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: #111;
+    }
+
+    .qty {
+      padding: 9px;
+      text-align: center;
+      border-radius: 12px;
+    }
+
+    .qty:disabled,
+    .hoursInput:disabled {
+      opacity: 0.45;
+      background: #f2f2f2;
+    }
+
+    .hoursInput {
+      padding: 9px;
+      text-align: center;
+      border-radius: 12px;
+    }
+
+    .muted-zero {
+      color: var(--muted);
+    }
+
+    .bill-breakdown h3,
+    .assumptions h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+    }
+
+    .bill-breakdown p,
+    .assumptions p {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .breakdown-table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 14px;
+      font-size: 13px;
+    }
+
+    .breakdown-table th,
+    .breakdown-table td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    .breakdown-table th {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .breakdown-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .right {
+      text-align: right !important;
+    }
+
+    .assumptions ul {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .footer-actions {
+      position: sticky;
+      bottom: 0;
+      background: linear-gradient(transparent, var(--bg) 20%, var(--bg));
+      padding: 18px 0 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 420px) {
+      .summary-grid,
+      .settings-row,
+      .footer-actions {
+        grid-template-columns: 1fr;
+      }
+
+      .summary-card.full {
+        grid-column: auto;
+      }
+
+      .appliance-table {
+        font-size: 13px;
+      }
+
+      .qty-cell {
+        width: 62px;
+      }
+
+      .hours-cell {
+        width: 72px;
+      }
+
+      .units-cell {
+        width: 64px;
+      }
+
+      .appliance-meta {
+        font-size: 10.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="hero">
+      <h1>Electricity Consumption Calculator</h1>
+      <p>Select appliances, edit quantity and hours, and get an approximate monthly bill.</p>
+    </section>
+
+    <section class="summary-grid">
+      <div class="summary-card">
+        <div class="summary-label">Monthly usage</div>
+        <div class="summary-value"><span id="monthlyUnits">0</span></div>
+        <div class="summary-note">units / month</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-label">Daily average</div>
+        <div class="summary-value"><span id="dailyUnits">0</span></div>
+        <div class="summary-note">units / day</div>
+      </div>
+      <div class="summary-card full">
+        <div class="summary-label">Estimated bill</div>
+        <div class="summary-value">₹<span id="billAmount">0</span></div>
+        <div class="summary-note">MSEDCL slab estimate with fixed charge. Actual bill may vary.</div>
+      </div>
+    </section>
+
+    <section class="settings">
+      <div class="settings-row">
+        <div>
+          <label for="billingDays">Billing days</label>
+          <input id="billingDays" type="number" value="30" min="1" />
+        </div>
+        <div>
+          <label for="fixedCharge">Fixed charge ₹/month</label>
+          <input id="fixedCharge" type="number" value="435" min="0" step="1" />
+        </div>
+      </div>
+    </section>
+
+    <div class="section-title">
+      <h2>Select appliances</h2>
+      <button class="btn secondary" onclick="clearSelections()">Clear</button>
+    </div>
+
+    <section class="table-card">
+      <div class="search-wrap">
+        <label for="searchBox">Search appliance</label>
+        <input id="searchBox" type="search" placeholder="Search AC, fridge, geyser..." />
+      </div>
+
+      <table class="appliance-table">
+        <thead>
+          <tr>
+            <th></th>
+            <th>Appliance</th>
+            <th class="qty-cell">Qty</th>
+            <th class="hours-cell">Hours</th>
+            <th class="units-cell">Units</th>
+          </tr>
+        </thead>
+        <tbody id="applianceBody"></tbody>
+      </table>
+    </section>
+
+    <section class="bill-breakdown">
+      <h3>Bill breakdown</h3>
+      <p>Energy charge + wheeling charge slab estimate.</p>
+      <table class="breakdown-table">
+        <thead>
+          <tr>
+            <th>Slab</th>
+            <th class="right">Units</th>
+            <th class="right">Rate</th>
+            <th class="right">Amount</th>
+          </tr>
+        </thead>
+        <tbody id="breakdownBody"></tbody>
+      </table>
+    </section>
+
+    <section class="assumptions">
+      <h3>Default assumptions</h3>
+      <p>This version keeps inputs minimal, so usage is estimated using default hours and days.</p>
+      <ul>
+        <li>AC is estimated using ton capacity and ISEER, then default daily usage.</li>
+        <li>Fridge is treated as average running wattage for 24 hours.</li>
+        <li>Washing machine and dishwasher are cycle-based estimates.</li>
+        <li>You can change quantity and hours. Usage days remain pre-filled as assumptions.</li>
+      </ul>
+    </section>
+
+    <div class="footer-actions">
+      <button class="btn secondary" onclick="selectTypical2BHK()">Typical 2BHK</button>
+      <button class="btn" onclick="calculate()">Calculate</button>
+    </div>
+  </main>
+
+  <script>
+    const tariffSlabs = [
+      { label: "0-100", limit: 100, rate: 4.11 },
+      { label: "101-300", limit: 300, rate: 11.05 },
+      { label: "301-500", limit: 500, rate: 15.38 },
+      { label: "501-1000", limit: 1000, rate: 17.93 },
+      { label: ">1000", limit: Infinity, rate: 17.93 }
+    ];
+
+    const appliances = [
+      {
+        id: "ledBulb",
+        name: "LED Bulb",
+        meta: "9W • 5 hrs/day • 30 days",
+        watts: 9,
+        hours: 5,
+        days: 30,
+        defaultQty: 6
+      },
+      {
+        id: "fan",
+        name: "Ceiling Fan",
+        meta: "60W • 10 hrs/day • 30 days",
+        watts: 60,
+        hours: 10,
+        days: 30,
+        defaultQty: 4
+      },
+      {
+        id: "fridge",
+        name: "Refrigerator",
+        meta: "120W avg • 24 hrs/day • 30 days",
+        watts: 120,
+        hours: 24,
+        days: 30,
+        defaultQty: 1
+      },
+      {
+        id: "tv",
+        name: "TV",
+        meta: "100W • 3 hrs/day • 30 days",
+        watts: 100,
+        hours: 3,
+        days: 30,
+        defaultQty: 1
+      },
+      {
+        id: "router",
+        name: "WiFi Router",
+        meta: "10W • 24 hrs/day • 30 days",
+        watts: 10,
+        hours: 24,
+        days: 30,
+        defaultQty: 1
+      },
+      {
+        id: "laptop",
+        name: "Laptop / Charging",
+        meta: "60W • 6 hrs/day • 30 days",
+        watts: 60,
+        hours: 6,
+        days: 30,
+        defaultQty: 1
+      },
+      {
+        id: "mobileCharging",
+        name: "Mobile Charging",
+        meta: "15W • 2 hrs/day • 30 days",
+        watts: 15,
+        hours: 2,
+        days: 30,
+        defaultQty: 3
+      },
+      {
+        id: "ac1Ton",
+        name: "AC 1 Ton",
+        meta: "ISEER 4.3 • 6 hrs/day • 30 days",
+        type: "ac",
+        ton: 1,
+        iseer: 4.3,
+        hours: 6,
+        days: 30,
+        defaultQty: 1
+      },
+      {
+        id: "ac1_5Ton",
+        name: "AC 1.5 Ton",
+        meta: "ISEER 4.3 • 6 hrs/day • 30 days",
+        type: "ac",
+        ton: 1.5,
+        iseer: 4.3,
+        hours: 6,
+        days: 30,
+        defaultQty: 1
+      },
+      {
+        id: "ac4900",
+        name: "AC 4900W Cooling",
+        meta: "4900W cooling • ISEER 4.3 • 6 hrs/day",
+        type: "fixedCoolingAc",
+        coolingWatts: 4900,
+        iseer: 4.3,
+        hours: 6,
+        days: 30,
+        defaultQty: 1
+      },
+      {
+        id: "geyser",
+        name: "Geyser",
+        meta: "2000W • 30 min/day • 30 days",
+        watts: 2000,
+        hours: 0.5,
+        days: 30,
+        defaultQty: 1
+      },
+      {
+        id: "frontLoadHot",
+        name: "Front Load Washer - Hot",
+        meta: "1850W • 1 hr/cycle • 12 cycles",
+        watts: 1850,
+        hours: 1,
+        days: 12,
+        defaultQty: 1
+      },
+      {
+        id: "frontLoadCold",
+        name: "Front Load Washer - Cold",
+        meta: "300W • 1 hr/cycle • 12 cycles",
+        watts: 300,
+        hours: 1,
+        days: 12,
+        defaultQty: 1
+      },
+      {
+        id: "topLoad",
+        name: "Top Load Washer",
+        meta: "360W • 1 hr/cycle • 12 cycles",
+        watts: 360,
+        hours: 1,
+        days: 12,
+        defaultQty: 1
+      },
+      {
+        id: "dishwasher",
+        name: "Dishwasher",
+        meta: "1200W • 1.25 hr/cycle • 12 cycles",
+        watts: 1200,
+        hours: 1.25,
+        days: 12,
+        defaultQty: 1
+      },
+      {
+        id: "chimney",
+        name: "Kitchen Chimney",
+        meta: "180W • 1 hr/day • 30 days",
+        watts: 180,
+        hours: 1,
+        days: 30,
+        defaultQty: 1
+      },
+      {
+        id: "exhaustFan",
+        name: "Exhaust Fan",
+        meta: "40W • 2 hrs/day • 30 days",
+        watts: 40,
+        hours: 2,
+        days: 30,
+        defaultQty: 2
+      },
+      {
+        id: "oven",
+        name: "Oven / OTG",
+        meta: "1500W • 30 min/use • 8 days",
+        watts: 1500,
+        hours: 0.5,
+        days: 8,
+        defaultQty: 1
+      },
+      {
+        id: "microwave",
+        name: "Microwave",
+        meta: "1200W • 15 min/use • 20 days",
+        watts: 1200,
+        hours: 0.25,
+        days: 20,
+        defaultQty: 1
+      },
+      {
+        id: "induction",
+        name: "Induction Cooktop",
+        meta: "1800W • 30 min/day • 30 days",
+        watts: 1800,
+        hours: 0.5,
+        days: 30,
+        defaultQty: 1
+      },
+      {
+        id: "mixer",
+        name: "Mixer",
+        meta: "600W • 15 min/day • 30 days",
+        watts: 600,
+        hours: 0.25,
+        days: 30,
+        defaultQty: 1
+      },
+      {
+        id: "iron",
+        name: "Iron",
+        meta: "1000W • 15 min/use • 12 days",
+        watts: 1000,
+        hours: 0.25,
+        days: 12,
+        defaultQty: 1
+      },
+      {
+        id: "waterPump",
+        name: "Water Pump",
+        meta: "750W • 30 min/day • 30 days",
+        watts: 750,
+        hours: 0.5,
+        days: 30,
+        defaultQty: 1
+      }
+    ];
+
+    const applianceBody = document.getElementById("applianceBody");
+    const breakdownBody = document.getElementById("breakdownBody");
+    const searchBox = document.getElementById("searchBox");
+
+    function applianceUnits(appliance, qty, hoursOverride) {
+      if (!qty) return 0;
+
+      const hours = Math.max(parseFloat(hoursOverride) || 0, 0);
+
+      if (appliance.type === "ac") {
+        const coolingWatts = appliance.ton * 3517;
+        const inputWatts = coolingWatts / appliance.iseer;
+        return inputWatts * qty * hours * appliance.days / 1000;
+      }
+
+      if (appliance.type === "fixedCoolingAc") {
+        const inputWatts = appliance.coolingWatts / appliance.iseer;
+        return inputWatts * qty * hours * appliance.days / 1000;
+      }
+
+      return appliance.watts * qty * hours * appliance.days / 1000;
+    }
+
+    function renderRows(filter = "") {
+      const q = filter.trim().toLowerCase();
+
+      applianceBody.innerHTML = "";
+
+      appliances
+        .filter(item => {
+          return !q || item.name.toLowerCase().includes(q) || item.meta.toLowerCase().includes(q);
+        })
+        .forEach(item => {
+          const row = document.createElement("tr");
+          row.dataset.id = item.id;
+
+          row.innerHTML = `
+            <td class="check-cell">
+              <input type="checkbox" class="selectItem" aria-label="Select ${item.name}" />
+            </td>
+            <td>
+              <div class="appliance-name">${item.name}</div>
+              <div class="appliance-meta">${item.meta}</div>
+            </td>
+            <td class="qty-cell">
+              <input class="qty" type="number" value="${item.defaultQty}" min="0" step="1" disabled />
+            </td>
+            <td class="hours-cell">
+              <input class="hoursInput" type="number" value="${item.hours}" min="0" max="24" step="0.25" disabled />
+            </td>
+            <td class="units-cell">
+              <span class="rowUnits muted-zero">0</span>
+            </td>
+          `;
+
+          row.querySelector(".selectItem").addEventListener("change", event => {
+            const qtyInput = row.querySelector(".qty");
+            const hoursInput = row.querySelector(".hoursInput");
+            qtyInput.disabled = !event.target.checked;
+            hoursInput.disabled = !event.target.checked;
+            calculate();
+          });
+
+          row.querySelector(".qty").addEventListener("input", calculate);
+          row.querySelector(".hoursInput").addEventListener("input", calculate);
+
+          applianceBody.appendChild(row);
+        });
+
+      calculate();
+    }
+
+    function getSelectedData() {
+      const selected = [];
+
+      document.querySelectorAll("#applianceBody tr").forEach(row => {
+        const checkbox = row.querySelector(".selectItem");
+        const qtyInput = row.querySelector(".qty");
+        const hoursInput = row.querySelector(".hoursInput");
+        const item = appliances.find(a => a.id === row.dataset.id);
+
+        if (!item) return;
+
+        const qty = checkbox.checked ? Math.max(parseFloat(qtyInput.value) || 0, 0) : 0;
+        const hours = checkbox.checked ? Math.max(parseFloat(hoursInput.value) || 0, 0) : 0;
+        const units = applianceUnits(item, qty, hours);
+
+        const unitsEl = row.querySelector(".rowUnits");
+        unitsEl.textContent = units ? units.toFixed(1) : "0";
+        unitsEl.classList.toggle("muted-zero", !units);
+
+        if (qty > 0) {
+          selected.push({ item, qty, units });
+        }
+      });
+
+      return selected;
+    }
+
+    function calculateSlabBill(totalUnits, fixedCharge) {
+      let remainingUnits = totalUnits;
+      let previousLimit = 0;
+      let slabTotal = 0;
+      const rows = [];
+
+      tariffSlabs.forEach(slab => {
+        if (remainingUnits <= 0) return;
+
+        const slabSize = slab.limit === Infinity ? remainingUnits : slab.limit - previousLimit;
+        const unitsInSlab = Math.min(remainingUnits, slabSize);
+        const amount = unitsInSlab * slab.rate;
+
+        rows.push({
+          label: slab.label,
+          units: unitsInSlab,
+          rate: slab.rate,
+          amount
+        });
+
+        slabTotal += amount;
+        remainingUnits -= unitsInSlab;
+        previousLimit = slab.limit;
+      });
+
+      return {
+        rows,
+        slabTotal,
+        fixedCharge,
+        total: slabTotal + fixedCharge
+      };
+    }
+
+    function renderBreakdown(bill) {
+      breakdownBody.innerHTML = "";
+
+      if (!bill.rows.length) {
+        breakdownBody.innerHTML = `
+          <tr>
+            <td colspan="4">Select appliances to see slab breakdown.</td>
+          </tr>
+          <tr>
+            <td>Fixed charge</td>
+            <td class="right">-</td>
+            <td class="right">-</td>
+            <td class="right">₹${bill.fixedCharge.toFixed(0)}</td>
+          </tr>
+        `;
+        return;
+      }
+
+      bill.rows.forEach(row => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${row.label}</td>
+          <td class="right">${row.units.toFixed(1)}</td>
+          <td class="right">₹${row.rate.toFixed(2)}</td>
+          <td class="right">₹${Math.round(row.amount).toLocaleString("en-IN")}</td>
+        `;
+        breakdownBody.appendChild(tr);
+      });
+
+      const fixedRow = document.createElement("tr");
+      fixedRow.innerHTML = `
+        <td><strong>Fixed charge</strong></td>
+        <td class="right">-</td>
+        <td class="right">-</td>
+        <td class="right"><strong>₹${Math.round(bill.fixedCharge).toLocaleString("en-IN")}</strong></td>
+      `;
+      breakdownBody.appendChild(fixedRow);
+
+      const totalRow = document.createElement("tr");
+      totalRow.innerHTML = `
+        <td><strong>Total estimate</strong></td>
+        <td class="right">-</td>
+        <td class="right">-</td>
+        <td class="right"><strong>₹${Math.round(bill.total).toLocaleString("en-IN")}</strong></td>
+      `;
+      breakdownBody.appendChild(totalRow);
+    }
+
+    function numberValue(selector) {
+      const value = parseFloat(document.querySelector(selector).value);
+      return Number.isFinite(value) ? value : 0;
+    }
+
+    function calculate() {
+      const billingDays = Math.max(numberValue("#billingDays"), 1);
+      const fixedCharge = Math.max(numberValue("#fixedCharge"), 0);
+      const selected = getSelectedData();
+
+      const monthlyTotal = selected.reduce((sum, row) => sum + row.units, 0);
+      const dailyTotal = monthlyTotal / billingDays;
+      const bill = calculateSlabBill(monthlyTotal, fixedCharge);
+
+      document.getElementById("monthlyUnits").textContent = monthlyTotal.toFixed(1);
+      document.getElementById("dailyUnits").textContent = dailyTotal.toFixed(1);
+      document.getElementById("billAmount").textContent = Math.round(bill.total).toLocaleString("en-IN");
+
+      renderBreakdown(bill);
+    }
+
+    function clearSelections() {
+      document.querySelectorAll("#applianceBody tr").forEach(row => {
+        const checkbox = row.querySelector(".selectItem");
+        const qty = row.querySelector(".qty");
+        const hours = row.querySelector(".hoursInput");
+        checkbox.checked = false;
+        qty.disabled = true;
+        hours.disabled = true;
+      });
+      calculate();
+    }
+
+    function selectTypical2BHK() {
+      const typicalIds = {
+        ledBulb: 6,
+        fan: 4,
+        fridge: 1,
+        tv: 1,
+        router: 1,
+        mobileCharging: 3,
+        frontLoadCold: 1,
+        mixer: 1,
+        geyser: 1
+      };
+
+      document.querySelectorAll("#applianceBody tr").forEach(row => {
+        const checkbox = row.querySelector(".selectItem");
+        const qty = row.querySelector(".qty");
+        const hours = row.querySelector(".hoursInput");
+        const value = typicalIds[row.dataset.id];
+
+        if (value) {
+          checkbox.checked = true;
+          qty.disabled = false;
+          hours.disabled = false;
+          qty.value = value;
+        } else {
+          checkbox.checked = false;
+          qty.disabled = true;
+          hours.disabled = true;
+        }
+      });
+
+      calculate();
+    }
+
+    searchBox.addEventListener("input", () => renderRows(searchBox.value));
+    document.getElementById("billingDays").addEventListener("input", calculate);
+    document.getElementById("fixedCharge").addEventListener("input", calculate);
+
+    renderRows();
+  </script>
+</body>
+</html>
